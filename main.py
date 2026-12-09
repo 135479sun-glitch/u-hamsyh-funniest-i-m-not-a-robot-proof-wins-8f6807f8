@@ -12,6 +12,7 @@ it only ever validates, it never changes the output bytes.
 """
 
 import os
+import re
 import sys
 
 LINE = (
@@ -37,12 +38,21 @@ def gate_check(line):
         violations.append(
             "word count is %d, must be between 1 and %d" % (len(words), MAX_WORDS)
         )
-    # Exactly one sentence: a single terminal period, and no other
-    # sentence-ending punctuation anywhere in the line.
-    if line.count(".") != 1 or not line.endswith("."):
-        violations.append("line must end with exactly one terminal period")
-    if "!" in line or "?" in line:
-        violations.append("line must contain no '!' or '?'")
+    # Exactly one sentence terminator in total: count every sentence-ending
+    # mark ('.', '!', '?') and require exactly one, and require it to be
+    # the terminal period. A single check, so no terminator can slip
+    # through by being counted in one place and missed in another.
+    terminators = sum(line.count(mark) for mark in ".!?")
+    if terminators != 1:
+        violations.append(
+            "line must contain exactly one sentence terminator, found %d"
+            % terminators
+        )
+    elif not line.endswith("."):
+        violations.append("line must end with a terminal period")
+    # The proof must be anchored in a real lived year: a 4-digit year.
+    if not re.search(r"\b\d{4}\b", line):
+        violations.append("line must contain a 4-digit year")
     return violations
 
 
